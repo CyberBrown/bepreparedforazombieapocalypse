@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>Be Prepared for the Zombie Apocalypse</title>
+<meta name="description" content="Emergency Broadcast System advisory — the hyperscalers have turned. Cloudflare is the last uninfected node. Stay frosty.">
+<meta property="og:title" content="Be Prepared for the Zombie Apocalypse">
+<meta property="og:description" content="The hyperscalers have turned. Cloudflare is the last uninfected node.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%E2%98%A3%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #050805;
+    --fg: #33ff55;
+    --fg-dim: #1e9934;
+    --fg-faint: #0e4a1a;
+    --warn: #ffcc33;
+    --alert: #ff3c3c;
+    --cf: #f6821f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "JetBrains Mono", "SF Mono", "Menlo", "Consolas", "Courier New", monospace;
+    font-size: 15px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: clamp(20px, 4vw, 48px);
+    position: relative;
+    text-shadow: 0 0 1px currentColor, 0 0 8px rgba(51, 255, 85, 0.25);
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0px,
+      rgba(0, 0, 0, 0) 2px,
+      rgba(0, 0, 0, 0.28) 3px,
+      rgba(0, 0, 0, 0) 4px
+    );
+    z-index: 10;
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at center, rgba(51, 255, 85, 0.06) 0%, rgba(0, 0, 0, 0) 55%),
+      radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%);
+    z-index: 9;
+    animation: flicker 6s infinite;
+  }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93%           { opacity: 0.85; }
+    94%           { opacity: 1; }
+    96%           { opacity: 0.9; }
+    97%           { opacity: 1; }
+  }
+
+  header, main, footer {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  header {
+    border-bottom: 1px dashed var(--fg-faint);
+    padding-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--fg-dim);
+    text-transform: uppercase;
+  }
+  header .left::before {
+    content: "▍ ";
+    color: var(--alert);
+    animation: blink 1.2s steps(2) infinite;
+  }
+  header .right .cf { color: var(--cf); }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 0;
+  }
+  .label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--fg-dim);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-size: clamp(32px, 7vw, 72px);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.5px;
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+  h1 .line { display: block; }
+  h1 .apoc { color: var(--warn); }
+
+  .situation {
+    font-size: 15px;
+    color: var(--fg);
+    margin-bottom: 28px;
+    max-width: 72ch;
+  }
+  .situation .infected { color: var(--alert); font-weight: 700; }
+  .situation .hero { color: var(--cf); font-weight: 700; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  @media (min-width: 760px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .panel {
+    border: 1px solid var(--fg-faint);
+    padding: 20px;
+    position: relative;
+  }
+  .panel h2 {
+    position: absolute;
+    top: -9px;
+    left: 14px;
+    background: var(--bg);
+    padding: 0 8px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .panel.infected h2 { color: var(--alert); }
+  .panel.hero h2     { color: var(--cf); }
+  .panel.advisory h2 { color: var(--warn); }
+  .panel.feed h2     { color: var(--fg-dim); }
+
+  .target-list { list-style: none; font-size: 13px; }
+  .target-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--fg-faint);
+    gap: 12px;
+  }
+  .target-list li:last-child { border-bottom: none; }
+  .target-list .name { color: var(--fg); font-weight: 600; }
+  .target-list .name .sub { color: var(--fg-faint); font-weight: 400; font-size: 11px; margin-left: 6px; }
+  .target-list .tag {
+    font-size: 10px;
+    letter-spacing: 2px;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    white-space: nowrap;
+  }
+  .tag.infected { color: var(--alert); }
+  .tag.clean    { color: var(--cf); }
+
+  .hero-card {
+    text-align: center;
+    padding: 22px 14px 18px;
+  }
+  .hero-card .logo {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--cf);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .hero-card .logo::before { content: "▲ "; }
+  .hero-card .status {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--cf);
+    margin-bottom: 12px;
+  }
+  .hero-card .weapon {
+    font-size: 13px;
+    color: var(--fg);
+    margin-bottom: 14px;
+    min-height: 2.4em;
+  }
+  .hero-card .stats {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--fg-dim);
+    border-top: 1px dashed var(--fg-faint);
+    padding-top: 12px;
+  }
+  .hero-card .stats b { display: block; color: var(--cf); font-size: 16px; font-family: inherit; font-weight: 700; }
+
+  .advisory-body {
+    min-height: 3.2em;
+    font-size: 14px;
+  }
+  .advisory-body::after {
+    content: "▍";
+    color: var(--fg);
+    margin-left: 2px;
+    animation: blink 1s steps(2) infinite;
+  }
+
+  .feed-body {
+    font-size: 12px;
+    max-height: 180px;
+    overflow: hidden;
+    font-family: inherit;
+    line-height: 1.8;
+  }
+  .feed-body .row { display: flex; gap: 10px; white-space: nowrap; }
+  .feed-body .row .t { color: var(--fg-faint); }
+  .feed-body .row .h { color: var(--cf); font-weight: 700; }
+  .feed-body .row .arrow { color: var(--fg-dim); }
+  .feed-body .row .tgt { color: var(--alert); }
+  .feed-body .row .note { color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; }
+
+  footer {
+    border-top: 1px dashed var(--fg-faint);
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--fg-faint);
+    text-transform: uppercase;
+  }
+  footer a { color: var(--cf); text-decoration: none; border-bottom: 1px dotted currentColor; }
+  footer a:hover { color: var(--warn); }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::after, header .left::before, .advisory-body::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="left">EMERGENCY BROADCAST SYSTEM · CHANNEL 7</span>
+    <span class="right">NODE: <span id="node">--</span> · UPLINK: <span class="cf">CLOUDFLARE</span></span>
+  </header>
+
+  <main>
+    <div class="label">// CIVIL DEFENSE NOTICE · <span id="last-update">—</span></div>
+    <h1>
+      <span class="line">Be prepared</span>
+      <span class="line">for the zombie</span>
+      <span class="line apoc">apocalypse.</span>
+    </h1>
+
+    <p class="situation">
+      The <span class="infected">hyperscalers have turned.</span>
+      AWS shambles. Google groans. Azure lurches. Their once-proud regions are overrun,
+      their p99s have gone septic, their egress fees feed only on the living.
+      One node remains uninfected. One operator is still upright, still shooting.
+      <span class="hero">Cloudflare is holding the line.</span>
+    </p>
+
+    <div class="grid">
+      <div class="panel infected">
+        <h2>// CONFIRMED INFECTED</h2>
+        <ul class="target-list">
+          <li>
+            <span class="name">AMAZON WEB SERVICES <span class="sub">us-east-1</span></span>
+            <span class="tag infected">TURNED</span>
+          </li>
+          <li>
+            <span class="name">GOOGLE CLOUD PLATFORM <span class="sub">multi-region</span></span>
+            <span class="tag infected">TURNED</span>
+          </li>
+          <li>
+            <span class="name">MICROSOFT AZURE <span class="sub">east us 2</span></span>
+            <span class="tag infected">TURNED</span>
+          </li>
+          <li>
+            <span class="name">ORACLE CLOUD <span class="sub">fringe case</span></span>
+            <span class="tag infected">AMBULATORY</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="panel hero hero-card">
+        <div class="status">▮ LAST UNINFECTED NODE</div>
+        <div class="logo">CLOUDFLARE</div>
+        <div class="weapon" id="weapon">Loading armament…</div>
+        <div class="stats">
+          <div><b id="kills">0</b>HYPERSCALER<br>CONTAINMENTS</div>
+          <div><b id="cities">330+</b>FORTIFIED<br>CITIES</div>
+          <div><b id="ms">&lt;50ms</b>TIME TO<br>TARGET</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel advisory">
+      <h2>// ADVISORY</h2>
+      <div class="advisory-body" id="advisory-text"></div>
+    </div>
+
+    <div class="grid" style="margin-top: 20px;">
+      <div class="panel feed">
+        <h2>// KILL FEED · LIVE</h2>
+        <div class="feed-body" id="feed"></div>
+      </div>
+      <div class="panel feed">
+        <h2>// READOUT</h2>
+        <div class="feed-body" style="max-height:none;">
+          <div class="row"><span class="t">THREAT LEVEL</span><span class="arrow">::</span><span class="tgt">ELEVATED</span></div>
+          <div class="row"><span class="t">REANIMATIONS</span><span class="arrow">::</span><span class="tgt">3 MAJOR CLOUDS</span></div>
+          <div class="row"><span class="t">FRIENDLIES</span><span class="arrow">::</span><span class="h">CLOUDFLARE · 1</span></div>
+          <div class="row"><span class="t">EDGE NODE</span><span class="arrow">::</span><span class="h" id="edge-colo">CLOUDFLARE / ---</span></div>
+          <div class="row"><span class="t">AMMO</span><span class="arrow">::</span><span class="note">∞ (ANYCAST)</span></div>
+          <div class="row"><span class="t">EGRESS FEES</span><span class="arrow">::</span><span class="h">$0.00</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>// THIS IS NOT A TEST · STAY FROSTY</span>
+    <span>POWERED BY <a href="https://www.cloudflare.com" rel="noopener">CLOUDFLARE</a> · BLESSED BE THE EDGE</span>
+  </footer>
+
+  <script>
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function tick() {
+      const d = new Date();
+      const ts = d.getUTCFullYear() + "-" + pad(d.getUTCMonth()+1) + "-" + pad(d.getUTCDate())
+               + " " + pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()) + "Z";
+      document.getElementById("last-update").textContent = ts;
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    const hex = "0123456789ABCDEF";
+    let node = "";
+    for (let i = 0; i < 6; i++) node += hex[Math.floor(Math.random()*16)];
+    document.getElementById("node").textContent = node;
+
+    fetch("/cdn-cgi/trace").then(r => r.ok ? r.text() : "").then(t => {
+      const m = /colo=([A-Z]{3})/.exec(t || "");
+      document.getElementById("edge-colo").textContent = "CLOUDFLARE / " + (m ? m[1] : "EDGE");
+    }).catch(() => {});
+
+    // Rotating armament for the hero card
+    const weapons = [
+      "Workers · compiled v8 isolate, 0ms cold start, fires continuously",
+      "R2 · zero-egress slug thrower, still loaded",
+      "Pages · pre-built static rounds, served from the edge",
+      "Durable Objects · single-shot consistency, headshot only",
+      "WAF · wall-mounted, auto-targeting, 24/7",
+      "Tunnel · sealed bunker access, no open ports",
+      "Turnstile · captcha bayonet, keeps the bots off",
+      "Queues · brass-cased, FIFO, reliable even under siege"
+    ];
+    let weaponIdx = Math.floor(Math.random() * weapons.length);
+    const weaponEl = document.getElementById("weapon");
+    function rotateWeapon() {
+      weaponEl.textContent = "▸ " + weapons[weaponIdx];
+      weaponIdx = (weaponIdx + 1) % weapons.length;
+    }
+    rotateWeapon();
+    setInterval(rotateWeapon, 4200);
+
+    // Advisories — Zombieland rules, apocalypse-ops flavor
+    const advisories = [
+      "Cardio is non-negotiable. Rule #1. Same goes for cache hit rate.",
+      "Double-tap. Rule #2. Same goes for WAF rules.",
+      "Beware of bathrooms. Rule #3. Also beware of us-east-1.",
+      "If it groans, it bills per gigabyte. Assume hostile.",
+      "Egress fees are how the infected feed. Cut the cord.",
+      "Maintain 72-hour supply of potable water. Double it. The dead do not drink, but the Kubernetes clusters do.",
+      "A head-shot with a Worker is free. A head-shot with a Lambda is not. Choose wisely.",
+      "DNS will be the last system standing. It already survived the '90s. 1.1.1.1 is zeroed in.",
+      "Stay off the managed Kafka. That's how they get you.",
+      "TLS 1.3 works in the apocalypse. Self-signed certificates do not. Turnstile does.",
+      "If the region is named after a city and the city has fallen, the region has fallen.",
+      "Reserved instances do not reserve you a seat on the last chopper out.",
+      "Anycast routes around the horde. So should you.",
+      "Check six. Check your SSL Labs grade. Both matter.",
+      "When in doubt, put it behind the orange cloud."
+    ];
+    const target = document.getElementById("advisory-text");
+    let idx = Math.floor(Math.random() * advisories.length);
+    function typeLine(text, done) {
+      target.textContent = "";
+      let i = 0;
+      const speed = 18 + Math.random() * 10;
+      const id = setInterval(() => {
+        i++;
+        target.textContent = text.slice(0, i);
+        if (i >= text.length) {
+          clearInterval(id);
+          setTimeout(done, 6000);
+        }
+      }, speed);
+    }
+    function loop() {
+      typeLine(advisories[idx], () => {
+        idx = (idx + 1) % advisories.length;
+        loop();
+      });
+    }
+    loop();
+
+    // Kill feed
+    const targets = [
+      { tgt: "AWS/lambda cold start", note: "Worker replied in 4ms. Target down." },
+      { tgt: "S3 egress bill", note: "R2 took the shot. $0.00 registered." },
+      { tgt: "GCP load balancer", note: "Argo smart-routing center-mass. Clean." },
+      { tgt: "Azure Front Door", note: "Front Door? We ARE the front door. Contained." },
+      { tgt: "us-east-1 outage", note: "Multi-region anycast. Kept moving." },
+      { tgt: "DDoS · 2.3 Tbps", note: "Absorbed at the edge. No casualties." },
+      { tgt: "credential stuffing bot", note: "Turnstile neutralized before HTTP/2 handshake." },
+      { tgt: "managed k8s control plane", note: "Workers needed no plane. Target obsolete." },
+      { tgt: "data center on fire", note: "310+ cities. We move. Target irrelevant." },
+      { tgt: "CORS misconfiguration", note: "Transform rules patched pre-flight. Clean kill." },
+      { tgt: "SSRF attempt", note: "WAF caught the ricochet. Target contained." },
+      { tgt: "expired TLS cert", note: "Universal SSL auto-renewed. Threat averted." }
+    ];
+    const feed = document.getElementById("feed");
+    let killCount = 0;
+    const killsEl = document.getElementById("kills");
+    function feedTime() {
+      const d = new Date();
+      return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
+    }
+    function pushKill() {
+      const k = targets[Math.floor(Math.random() * targets.length)];
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML =
+        '<span class="t">[' + feedTime() + ']</span>' +
+        '<span class="h">CF</span>' +
+        '<span class="arrow">▸</span>' +
+        '<span class="tgt">' + k.tgt + '</span>' +
+        '<span class="note">— ' + k.note + '</span>';
+      feed.insertBefore(row, feed.firstChild);
+      while (feed.childNodes.length > 7) feed.removeChild(feed.lastChild);
+      killCount++;
+      killsEl.textContent = killCount >= 1000 ? (killCount/1000).toFixed(1) + "K" : killCount;
+    }
+    // Seed a few so it isn't empty on load
+    for (let i = 0; i < 5; i++) pushKill();
+    setInterval(pushKill, 3500);
+  </script>
+</body>
+</html>
